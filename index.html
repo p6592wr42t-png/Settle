@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{--bg:#0b0806;--bar:#120c08;--panel:#2a1d13;--text:#f3e6c8;--muted:#b9a688;--line:#3a2a1c;--gold:#d8b04f;--dark:#0b0806;--disp:'Playfair Display',serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:17px Inter,-apple-system,sans-serif;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+input,textarea{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-size:17px}
+textarea{min-height:90px}
+button{cursor:pointer}
+.btn{min-height:54px;width:100%;border:0;border-radius:27px;background:var(--gold);color:var(--dark);font-weight:600;font-size:17px}
+.ghost{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-weight:600}
+.h{font-family:var(--disp);font-weight:700}
+.muted{color:var(--muted)}
+#auth{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;gap:14px;background:var(--bg);z-index:50;overflow:auto}
+#auth h1{font-size:56px;margin:0}
+.tabs{display:flex;background:var(--panel);border-radius:27px;padding:4px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:23px;background:none;color:var(--muted);font-weight:600}
+.tabs button.on{background:var(--gold);color:var(--dark)}
+.err{color:#e58a6a;min-height:22px;font-size:15px}
+#app{position:fixed;inset:0}
+#map{position:absolute;inset:0;background:#1a120c}
+.leaflet-tile-pane{filter:invert(1) grayscale(.5) sepia(.7) brightness(.8) contrast(.9)}
+.leaflet-container{font-family:Inter,sans-serif}
+.pin{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font:700 18px var(--disp);border:2px solid transparent;box-shadow:0 2px 10px #000a}
+.pin.fr{background:var(--bg)!important;border:2px dashed var(--gold);color:var(--gold)!important}
+.pin.me{box-shadow:0 0 0 5px #d8b04f44,0 2px 10px #000a}
+#top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 18px 0;display:flex;justify-content:space-between;align-items:center;z-index:500;pointer-events:none}
+#top>*{pointer-events:auto}
+#top .h{font-size:32px;line-height:1;text-shadow:0 2px 12px #000}
+#bar{position:absolute;left:0;right:0;bottom:0;z-index:600;height:calc(84px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--bar);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-start;padding-top:10px}
+#bar .t{min-width:80px;min-height:48px;border:0;background:none;color:var(--muted);font-size:15px}
+#bar .t.on{color:var(--text);font-weight:600}
+#bar .plus{width:58px;height:58px;margin-top:-20px;border-radius:29px;border:0;background:var(--gold);color:var(--dark);font-size:34px;line-height:1}
+.sheet{position:absolute;left:10px;right:10px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:550;max-height:60%;overflow:auto;border-radius:26px;background:var(--panel);border:1px solid var(--line);padding:20px;display:none}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:10px}
+.sc{min-width:60px;height:60px;border-radius:30px;display:flex;align-items:center;justify-content:center;font:700 28px var(--disp)}
+.page{position:absolute;inset:0;z-index:700;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(110px + env(safe-area-inset-bottom));display:none}
+.page h2{font-size:30px;margin:6px 0 16px;padding-right:56px}
+.x{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:14px;z-index:710;width:48px;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:22px;line-height:1}
+.page label{display:block;margin:14px 0 6px;color:var(--muted);font-size:15px}
+.res{padding:12px 0;border-bottom:1px solid var(--line);min-height:48px;cursor:pointer}
+.sel{background:var(--panel);border-radius:12px;padding:12px 14px;margin-top:8px}
+input[type=range]{padding:0;accent-color:var(--gold)}
+#intro{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 76px);z-index:520;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;gap:10px;align-items:center;font-size:15px}
+</style>
+</head>
+<body>
+<div id="auth">
+<h1 class="h">Settle</h1>
+<div class="muted">Rate every pint of Guinness. Compare with your friends.</div>
+<div class="tabs"><button id="tl" class="on">Log in</button><button id="ts">Sign up</button></div>
+<div id="nm" style="display:none"><input id="aname" placeholder="Your name" autocomplete="name"></div>
+<input id="anick" placeholder="Nickname" autocapitalize="none" autocorrect="off" autocomplete="username">
+<input id="apass" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+<div class="err" id="aerr"></div>
+<button class="btn" id="abtn">Log in</button>
+</div>
+
+<div id="app" style="display:none">
+<div id="map"></div>
+<div id="top"><div><div class="h">Settle</div><div class="muted" id="count" style="font-size:15px;margin-top:4px;text-shadow:0 1px 8px #000"></div></div>
+<div style="display:flex;gap:6px"><button class="ghost" id="fmine">All pubs</button></div></div>
+<div id="intro"><span>Tap a pin to see everyone's scores. Dashed pins are pubs only your friends have rated.</span><button class="ghost" id="ix" aria-label="Close" style="min-width:48px;padding:0">✕</button></div>
+<div class="sheet" id="sheet"></div>
+
+<div class="page" id="padd">
+<button class="x" aria-label="Close" onclick="pick=null;show('map')">✕</button>
+<h2 class="h">Add a pint</h2>
+<label>Pub name or town</label>
+<input id="q" placeholder="e.g. The Brazen Head, Dublin">
+<button class="ghost" id="qb" style="margin-top:10px;width:100%">Search</button>
+<div id="res"></div>
+<div id="chosen" class="sel" style="display:none"></div>
+<label>Score: drag the glass, then fine-tune with − and +</label>
+<div style="display:flex;align-items:center;justify-content:center;gap:28px;margin:6px 0 4px">
+<div id="glass" role="slider" aria-label="Score" aria-valuemin="1" aria-valuemax="10" aria-valuenow="7" tabindex="0" style="width:150px;height:250px;touch-action:none;cursor:ns-resize">
+<svg viewBox="0 0 120 200" width="150" height="250" aria-hidden="true">
+<defs><clipPath id="gc"><path d="M10 10L110 10L95 190Q94 196 88 196L32 196Q26 196 25 190Z"/></clipPath>
+<linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#0a0503"/><stop offset=".5" stop-color="#241209"/><stop offset="1" stop-color="#0a0503"/></linearGradient></defs>
+<path d="M10 10L110 10L95 190Q94 196 88 196L32 196Q26 196 25 190Z" fill="#ffffff10"/>
+<g clip-path="url(#gc)"><rect id="gl" x="0" y="100" width="120" height="100" fill="url(#gb)"/><rect id="gh" x="0" y="100" width="120" height="22" fill="#f3e6c8"/></g>
+<path d="M10 10L110 10L95 190Q94 196 88 196L32 196Q26 196 25 190Z" fill="none" stroke="#f3e6c8" stroke-opacity=".7" stroke-width="3" stroke-linejoin="round"/>
+</svg></div>
+<div style="text-align:center"><div class="h" id="sv" style="font-size:84px;line-height:1;color:var(--gold)">7</div><div class="muted">out of 10</div><div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button class="ghost" id="sm" aria-label="Lower by 0.1" style="width:56px;padding:0;font-size:24px">−</button><button class="ghost" id="sp" aria-label="Raise by 0.1" style="width:56px;padding:0;font-size:24px">+</button></div></div>
+</div>
+<input type="hidden" id="score" value="7">
+<label>Notes (optional)</label>
+<textarea id="notes" placeholder="Creamy head, perfect temperature..."></textarea>
+<div class="err" id="perr"></div>
+<button class="btn" id="save">Save pint</button>
+</div>
+
+<div class="page" id="pprof">
+<button class="x" aria-label="Close" onclick="pick=null;show('map')">✕</button>
+<h2 class="h" id="pnick"></h2>
+<label>Forename</label><input id="pf">
+<label>Surname</label><input id="ps">
+<label class="row" style="color:var(--text);font-size:17px"><span>Show my ratings to everyone</span><input type="checkbox" id="ppub" style="width:28px;min-height:28px"></label>
+<button class="btn" id="psave" style="margin-top:14px">Save profile</button>
+<h2 class="h" style="margin-top:30px">Friends</h2>
+<div style="display:flex;gap:8px"><input id="fn" placeholder="Friend's nickname" autocapitalize="none"><button class="ghost" id="fadd">Add</button></div>
+<div class="err" id="ferr"></div>
+<div id="flist"></div>
+<h2 class="h" style="margin-top:30px">Import from Notes</h2>
+<div class="muted" style="font-size:15px;margin-bottom:8px">In Notes, open your note, tap and hold, Select All, Copy. Paste it here. Location headings on their own line, then "Pub name - 8" underneath.</div>
+<textarea id="inote" style="min-height:160px" placeholder="Dublin&#10;The Brazen Head - 9&#10;Mulligans - 8&#10;Belfast&#10;The Crown - 8"></textarea>
+<button class="btn" id="imp" style="margin-top:10px">Import pints</button>
+<div id="iout" class="muted" style="margin-top:10px;font-size:15px"></div>
+<h2 class="h" style="margin-top:30px">My pints</h2>
+<div id="mine"></div>
+<button class="ghost" id="reset" style="margin-top:30px;width:100%;color:#e58a6a">Reset: delete all my pints</button>
+<button class="ghost" id="out" style="margin-top:30px;width:100%">Log out</button>
+</div>
+
+<div id="dlg" style="display:none;position:fixed;inset:0;z-index:900;background:#000b;align-items:center;justify-content:center;padding:24px"><div style="background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:22px;width:100%;max-width:420px"><div class="h" id="dpub" style="font-size:24px"></div><div class="muted" id="dtried" style="margin:6px 0 14px;font-size:15px"></div><input id="dloc" placeholder="Town, city or country"><button class="btn" id="dgo" style="margin-top:12px">Search again</button><button class="ghost" id="dskip" style="width:100%;margin-top:8px">Skip this pub</button></div></div>
+<div id="bar"><button class="t on" id="tm">Map</button><button class="plus" id="tp" aria-label="Add a pint">+</button><button class="t" id="tr">Profile</button></div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!window.SETTLE_URL||/PASTE/.test(window.SETTLE_URL)||!window.SETTLE_KEY||/PASTE/.test(window.SETTLE_KEY)){
+  $('aerr').textContent='Setup needed: add your Supabase URL and key to config.js.';
+}
+const sb=window.supabase&&window.SETTLE_URL?window.supabase.createClient(window.SETTLE_URL,window.SETTLE_KEY):null;
+const email=n=>n.toLowerCase()+'@settle-pints.com';
+const BANDS=[[9,'#d8b04f','#0b0806'],[7,'#f3e6c8','#0b0806'],[5,'#b9772b','#0b0806'],[1,'#7a3f22','#f3e6c8']];
+const band=s=>BANDS.find(b=>s>=b[0]);
+const fmt=v=>String(Math.round(+v*10)/10);
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+let me=null,mode='in',map,layer,pubs=[],ratings=[],profs={},friends=[],pick=null,onlyMine=false;
+
+// ---- auth ----
+function setMode(m){mode=m;$('tl').className=m=='in'?'on':'';$('ts').className=m=='up'?'on':'';$('nm').style.display=m=='up'?'block':'none';$('abtn').textContent=m=='in'?'Log in':'Create account';$('aerr').textContent='';}
+$('tl').onclick=()=>setMode('in');$('ts').onclick=()=>setMode('up');
+$('abtn').onclick=async()=>{
+  if(!sb)return;
+  const nick=$('anick').value.trim().toLowerCase(),pw=$('apass').value,err=$('aerr');err.textContent='';
+  if(!/^[a-z0-9_]{2,20}$/.test(nick)){err.textContent='Nickname: 2-20 letters, numbers or _';return}
+  if(pw.length<6){err.textContent='Password needs 6+ characters';return}
+  $('abtn').disabled=true;
+  try{
+    if(mode=='up'){
+      const {data,error}=await sb.auth.signUp({email:email(nick),password:pw});
+      if(error)throw error;
+      if(!data.session)throw new Error('Turn off "Confirm email" in Supabase (Authentication > Sign In / Providers > Email).');
+      const parts=$('aname').value.trim().split(/\s+/);
+      const {error:e2}=await sb.from('settle_profiles').insert({id:data.user.id,nickname:nick,forename:parts[0]||'',surname:parts.slice(1).join(' ')});
+      if(e2){await sb.auth.signOut();throw new Error(/duplicate|unique/i.test(e2.message)?'That nickname is taken.':e2.message)}
+    }else{
+      const {error}=await sb.auth.signInWithPassword({email:email(nick),password:pw});
+      if(error)throw new Error('Wrong nickname or password.');
+    }
+    await boot();
+  }catch(e){err.textContent=/already registered/i.test(e.message)?'That nickname is taken.':e.message}
+  $('abtn').disabled=false;
+};
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$('auth').style.display='flex';$('app').style.display='none';return}
+  const {data:p}=await sb.from('settle_profiles').select('*').eq('id',session.user.id).maybeSingle();
+  if(!p){await sb.auth.signOut();$('aerr').textContent='No profile for this login. Please sign up again.';return}
+  me=p;$('auth').style.display='none';$('app').style.display='block';
+  if(!map)initMap();
+  await load();show('map');
+}
+if(sb)sb.auth.getSession().then(({data})=>{if(data.session)boot()});
+
+// ---- map ----
+function initMap(){
+  map=L.map('map',{zoomControl:false,worldCopyJump:true}).setView([30,-20],2);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  layer=L.layerGroup().addTo(map);
+  map.on('click',()=>{$('sheet').style.display='none'});
+}
+async function load(){
+  const [a,b,c,d]=await Promise.all([sb.from('settle_pubs').select('*'),sb.from('settle_ratings').select('*'),sb.from('settle_profiles').select('id,nickname'),sb.from('settle_friends').select('*')]);
+  pubs=a.data||[];ratings=b.data||[];friends=d.data||[];profs={};(c.data||[]).forEach(p=>profs[p.id]=p.nickname);
+  draw();
+}
+function draw(){
+  layer.clearLayers();let n=0,pts=[];
+  pubs.forEach(p=>{
+    const rs=ratings.filter(r=>r.pub_id==p.id);if(!rs.length)return;
+    const mine=rs.find(r=>r.user_id==me.id);
+    if(onlyMine&&!mine)return;
+    const val=mine?+mine.score:Math.round(rs.reduce((s,r)=>s+ +r.score,0)/rs.length*10)/10;
+    const bd=band(val);n++;pts.push([p.lat,p.lng]);
+    const html=`<div class="pin ${mine?'me':'fr'}" style="background:${bd[1]};color:${bd[2]}">${fmt(val)}</div>`;
+    L.marker([p.lat,p.lng],{icon:L.divIcon({html,className:'',iconSize:[44,44],iconAnchor:[22,22]})}).on('click',e=>{L.DomEvent.stopPropagation(e);openSheet(p.id)}).addTo(layer);
+  });
+  $('count').textContent=n+(n==1?' pub':' pubs')+' on the map';
+  if(pts.length&&!draw.done){draw.done=1;map.fitBounds(pts,{padding:[60,60],maxZoom:12})}
+}
+function openSheet(id){
+  const p=pubs.find(x=>x.id==id),rs=ratings.filter(r=>r.pub_id==id).sort((a,b)=>b.score-a.score);
+  const mine=rs.find(r=>r.user_id==me.id),avg=Math.round(rs.reduce((s,r)=>s+ +r.score,0)/rs.length*10)/10;
+  const bd=band(avg);
+  let h=`<div class="row"><div><div class="h" style="font-size:24px;line-height:1.15">${esc(p.name.split(',')[0])}</div><div class="muted" style="font-size:15px;margin-top:4px">${esc(p.name.split(',').slice(1,3).join(',').trim())}</div></div><div class="sc" style="background:${bd[1]};color:${bd[2]}">${fmt(avg)}</div></div><div style="height:1px;background:var(--line);margin:14px 0 4px"></div>`;
+  rs.forEach(r=>{
+    const who=r.user_id==me.id?'You':esc(profs[r.user_id]||'Friend');
+    let cmp='';if(mine&&r.user_id!=me.id){const d=Math.round((r.score-mine.score)*10)/10;cmp=d==0?' · same as you':` · ${d>0?'+':'−'}${Math.abs(d)} vs you`}
+    h+=`<div style="padding:8px 0"><div class="row" style="min-height:36px"><span>${who}</span><span><b>${fmt(r.score)}</b><span class="muted" style="font-size:15px">${cmp}</span></span></div>${r.notes?`<div class="muted" style="font-size:15px">${esc(r.notes)}</div>`:''}</div>`;
+  });
+  h+=`<button class="btn" style="margin-top:10px" onclick="rateExisting('${id}')">${mine?'Change my score':"You haven't been. Rate it"}</button>`;
+  $('sheet').innerHTML=h;$('sheet').style.display='block';
+}
+function rateExisting(id){const p=pubs.find(x=>x.id==id);pick={existing:p};show('add');$('chosen').style.display='block';$('chosen').textContent=p.name;
+  const m=ratings.find(r=>r.pub_id==id&&r.user_id==me.id);if(m){setScore(m.score);$('notes').value=m.notes||''}}
+
+// ---- navigation ----
+function show(v){
+  ['padd','pprof'].forEach(x=>$(x).style.display='none');$('sheet').style.display='none';
+  $('tm').className='t'+(v=='map'?' on':'');$('tr').className='t'+(v=='prof'?' on':'');
+  if(v=='add'){$('padd').style.display='block';if(!pick){$('chosen').style.display='none';$('res').innerHTML='';$('q').value='';$('notes').value='';setScore(7)}}
+  if(v=='prof'){renderProfile();$('pprof').style.display='block'}
+  if(v=='map'&&map)setTimeout(()=>map.invalidateSize(),50);
+}
+$('tm').onclick=()=>{pick=null;show('map')};
+$('tp').onclick=()=>{pick=null;show('add')};
+$('tr').onclick=()=>show('prof');
+$('ix').onclick=()=>$('intro').style.display='none';
+$('fmine').onclick=()=>{onlyMine=!onlyMine;$('fmine').textContent=onlyMine?'My pubs':'All pubs';draw()};
+function setScore(v){
+  v=Math.max(1,Math.min(10,Math.round(v*10)/10));$('score').value=v;$('sv').textContent=fmt(v);$('glass').setAttribute('aria-valuenow',v);
+  const h=v/10*186,y=196-h;$('gl').setAttribute('y',y);$('gl').setAttribute('height',h+4);$('gh').setAttribute('y',y);$('gh').setAttribute('height',Math.min(h,22));
+}
+(()=>{const g=$('glass');let d=false;
+  const f=e=>{const r=g.getBoundingClientRect();setScore(Math.round((1-(e.clientY-r.top-r.height*.05)/(r.height*.9))*10))};
+  g.addEventListener('pointerdown',e=>{d=true;g.setPointerCapture(e.pointerId);f(e)});
+  g.addEventListener('pointermove',e=>{if(d)f(e)});
+  g.addEventListener('pointerup',()=>d=false);g.addEventListener('pointercancel',()=>d=false);
+  g.addEventListener('keydown',e=>{if(e.key=='ArrowUp'||e.key=='ArrowRight')setScore(+$('score').value+1);if(e.key=='ArrowDown'||e.key=='ArrowLeft')setScore(+$('score').value-1)});
+  setScore(7)})();
+$('sm').onclick=()=>setScore(+$('score').value-.1);$('sp').onclick=()=>setScore(+$('score').value+.1);
+
+// ---- add a pint ----
+$('qb').onclick=async()=>{
+  const q=$('q').value.trim();if(!q)return;$('res').innerHTML='<div class="muted" style="padding:12px 0">Searching...</div>';
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q='+encodeURIComponent(q));
+    const j=await r.json();
+    $('res').innerHTML=j.length?j.map((x,i)=>`<div class="res" data-i="${i}">${esc(x.display_name)}</div>`).join(''):'<div class="muted" style="padding:12px 0">No matches. Try adding the town.</div>';
+    $('res').querySelectorAll('.res').forEach(el=>el.onclick=()=>{const x=j[el.dataset.i];pick={osm:x.osm_type+'/'+x.osm_id,name:x.display_name,lat:+x.lat,lng:+x.lon};$('res').innerHTML='';$('chosen').style.display='block';$('chosen').textContent=x.display_name});
+  }catch(e){$('res').innerHTML='<div class="err">Search failed. Check your connection.</div>'}
+};
+$('save').onclick=async()=>{
+  const err=$('perr');err.textContent='';if(!pick){err.textContent='Search for the pub and tap a result first.';return}
+  $('save').disabled=true;
+  try{
+    let pub=pick.existing;
+    if(!pub){
+      const {data:ex}=await sb.from('settle_pubs').select('*').eq('osm_id',pick.osm).maybeSingle();
+      if(ex)pub=ex;else{
+        const {data,error}=await sb.from('settle_pubs').insert({osm_id:pick.osm,name:pick.name,lat:pick.lat,lng:pick.lng}).select().single();
+        if(error)throw error;pub=data}
+    }
+    const {error}=await sb.from('settle_ratings').upsert({user_id:me.id,pub_id:pub.id,score:+$('score').value,notes:$('notes').value.trim()});
+    if(error)throw error;
+    pick=null;await load();show('map');map.flyTo([pub.lat,pub.lng],14);
+  }catch(e){err.textContent='Could not save: '+e.message}
+  $('save').disabled=false;
+};
+
+// ---- profile ----
+function renderProfile(){
+  $('pnick').textContent=me.nickname;$('pf').value=me.forename||'';$('ps').value=me.surname||'';$('ppub').checked=!!me.is_public;
+  const fl=$('flist');fl.innerHTML='';
+  friends.forEach(f=>{
+    const other=f.requester==me.id?f.addressee:f.requester,nick=esc(profs[other]||'?');
+    let right='<span class="muted">Friends</span>';
+    if(f.status=='pending')right=f.requester==me.id?'<span class="muted">Request sent</span>':`<button class="ghost" data-a="${other}">Accept</button>`;
+    fl.insertAdjacentHTML('beforeend',`<div class="row"><span>${nick}</span>${right}</div>`);
+  });
+  fl.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{await sb.from('settle_friends').update({status:'accepted'}).eq('requester',b.dataset.a).eq('addressee',me.id);await load();renderProfile()});
+  const ml=$('mine');ml.innerHTML='';
+  ratings.filter(r=>r.user_id==me.id).forEach(r=>{
+    const p=pubs.find(x=>x.id==r.pub_id);if(!p)return;const bd=band(r.score);
+    ml.insertAdjacentHTML('beforeend',`<div class="row" style="padding:6px 0"><span style="flex:1">${esc(p.name.split(',').slice(0,2).join(','))}</span><span class="pin" style="width:38px;height:38px;background:${bd[1]};color:${bd[2]};font-size:16px">${fmt(r.score)}</span><button class="ghost" data-d="${p.id}" style="min-width:48px;padding:0" aria-label="Delete">✕</button></div>`);
+  });
+  ml.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this pint?'))return;await sb.from('settle_ratings').delete().eq('user_id',me.id).eq('pub_id',b.dataset.d);await load();renderProfile()});
+  if(!ml.children.length)ml.innerHTML='<div class="muted">No pints yet. Tap + to add one.</div>';
+}
+$('psave').onclick=async()=>{
+  const u={forename:$('pf').value.trim(),surname:$('ps').value.trim(),is_public:$('ppub').checked};
+  const {error}=await sb.from('settle_profiles').update(u).eq('id',me.id);
+  if(!error){Object.assign(me,u);await load()}
+  $('psave').textContent=error?'Could not save':'Saved';setTimeout(()=>$('psave').textContent='Save profile',1500);
+};
+$('fadd').onclick=async()=>{
+  const n=$('fn').value.trim().toLowerCase(),err=$('ferr');err.textContent='';if(!n)return;
+  const id=Object.keys(profs).find(k=>profs[k]==n);
+  if(!id){err.textContent='No one with that nickname.';return}
+  if(id==me.id){err.textContent="That's you.";return}
+  const {error}=await sb.from('settle_friends').insert({requester:me.id,addressee:id});
+  if(error){err.textContent=/duplicate/i.test(error.message)?'Already added.':error.message;return}
+  $('fn').value='';await load();renderProfile();
+};
+async function findPub(pub,loc){
+  for(const q of [[pub,loc].filter(Boolean).join(', '),[pub,'pub',loc].filter(Boolean).join(' ')]){
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+    const j=await r.json();await sleep(1100);if(j.length)return j[0]}
+  return null}
+function askLoc(pub,tried){return new Promise(res=>{
+  $('dpub').textContent=pub;$('dtried').textContent=tried?`I couldn't find it in "${tried}". Which town, city or country is it in?`:"I couldn't find it. Which town, city or country is it in?";
+  $('dloc').value='';$('dlg').style.display='flex';
+  const done=v=>{$('dlg').style.display='none';res(v)};
+  $('dgo').onclick=()=>{const v=$('dloc').value.trim();if(v)done(v)};$('dskip').onclick=()=>done(null)})}
+$('imp').onclick=async()=>{
+  const out=$('iout'),btn=$('imp'),items=[];let loc='';
+  $('inote').value.split(/\r?\n/).forEach(raw=>{
+    let l=raw.replace(/^\s*([•·*▪◦]|[-–—]\s|\d+[.)]\s)\s*/,'').trim();if(!l)return;
+    const m=l.match(/^(.+?)\s*[-–—:]\s*(\d+(?:\.\d+)?)(?:\s*\/\s*10)?\s*$/);
+    if(m){items.push({pub:m[1].trim(),loc,score:Math.round(+m[2]*10)/10})}else loc=l.replace(/[:\s]+$/,'');
+  });
+  if(!items.length){out.textContent='No lines like "Pub name - 8" found.';return}
+  btn.disabled=true;let ok=0,bad=[];const sleep=t=>new Promise(r=>setTimeout(r,t));
+  for(let i=0;i<items.length;i++){
+    const it=items[i];out.textContent=`Importing ${i+1} of ${items.length}...`;
+    if(it.score<1||it.score>10){bad.push(it.pub+' (score '+it.score+')');continue}
+    try{
+      let loc=it.loc,x=await findPub(it.pub,loc);
+      while(!x){const nl=await askLoc(it.pub,loc);if(nl===null)break;loc=nl;x=await findPub(it.pub,loc)}
+      if(!x){bad.push(it.pub+(loc?', '+loc:''));continue}
+      const osm=x.osm_type+'/'+x.osm_id;
+      let {data:pub}=await sb.from('settle_pubs').select('*').eq('osm_id',osm).maybeSingle();
+      if(!pub){const {data,error}=await sb.from('settle_pubs').insert({osm_id:osm,name:it.pub+', '+x.display_name.split(',').slice(1,3).join(',').trim(),lat:+x.lat,lng:+x.lon}).select().single();if(error)throw error;pub=data}
+      const {error}=await sb.from('settle_ratings').upsert({user_id:me.id,pub_id:pub.id,score:it.score,notes:''});
+      if(error)throw error;ok++;
+    }catch(e){bad.push(it.pub+' ('+e.message+')')}
+  }
+  await load();renderProfile();btn.disabled=false;
+  out.innerHTML=`Imported ${ok} of ${items.length}.`+(bad.length?`<br>Not found or skipped:<br>`+bad.map(esc).join('<br>'):'');
+  if(!bad.length)$('inote').value='';
+};
+$('reset').onclick=async()=>{
+  const n=ratings.filter(r=>r.user_id==me.id).length;
+  if(!n){$('iout').textContent='You have no pints to delete.';return}
+  if(!confirm(`Delete all ${n} of your pints? This can't be undone.`))return;
+  if(!confirm('Really delete them all? Your account stays.'))return;
+  const {error}=await sb.from('settle_ratings').delete().eq('user_id',me.id);
+  $('iout').textContent=error?'Could not reset: '+error.message:'All your pints were deleted.';
+  await load();renderProfile()};
+$('out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+</script>
+</body>
+</html>
