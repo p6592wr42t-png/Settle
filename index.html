@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Fraunces:opsz,wght@9..144,300&family=Work+Sans:wght@400&family=JetBrains+Mono&display=swap">
+<style>
+:root{--bg:#090604;--panel:#1d140b;--text:#fff0cf;--muted:#e6d3a6;--line:#ffc61a55;--gold:#ffc61a;--dark:#090604;--danger:#ff4d3a;--disp:Fraunces,serif;--mono:'JetBrains Mono',monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 15px/1.5 "Work Sans",-apple-system,sans-serif;letter-spacing:.013em;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+input,textarea{width:100%;min-height:52px;padding:12px 20px;border-radius:50px;border:1px solid var(--gold);background:var(--panel);font-size:17px}
+textarea{min-height:100px;border-radius:25px}
+button{cursor:pointer}
+.btn,.ghost{min-height:48px;padding:0 20px;border:1px solid var(--gold);border-radius:3.75px;background:none;color:var(--gold);font-size:15px}
+.btn{width:100%}
+.ghost{min-height:44px;padding:0 16px}
+.ghost.on{background:var(--gold);color:var(--dark)}
+.disp{font-family:var(--disp);font-weight:300;color:var(--gold);line-height:1.05;letter-spacing:-.005em}
+.h{font-size:38px}.num{font-size:84px;line-height:1}
+.muted,.m{color:var(--muted)}
+.mono{font:400 10px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.lab{font:400 10px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--gold);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--gold);padding-bottom:6px;margin-bottom:12px}
+.lab2{font:400 10px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:0 0 6px}
+.cx{min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:flex-end;cursor:pointer}
+.card{background:var(--panel);border-radius:25px;padding:16px 20px}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:40px;gap:10px}
+.ln{border-bottom:1px solid var(--line)}
+.err{color:#ff7a5c;font-size:15px}
+.err:empty{display:none}
+.rk{font:300 28px var(--disp);color:var(--gold);width:34px}
+.pl{min-width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font:300 20px var(--disp);background:#000;border:3px solid var(--c);color:var(--c)}
+#auth{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;gap:0;background:var(--bg);z-index:50;overflow:auto}
+.tabs{display:flex;gap:18px;margin:8px 0}
+.tabs button{background:none;border:0;border-bottom:1px solid transparent;color:var(--gold);opacity:.6;min-height:44px;font-size:15px;padding:0}
+.tabs button.on{opacity:1;border-bottom-color:var(--gold)}
+#app{position:fixed;inset:0}
+.ann{position:absolute;top:0;left:0;right:0;height:calc(30px + env(safe-area-inset-top));background:var(--gold);color:var(--dark);font:400 10px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;z-index:800}
+.hd{position:absolute;top:calc(30px + env(safe-area-inset-top));left:0;right:0;height:62px;border-bottom:1px solid var(--gold);display:flex;align-items:center;justify-content:space-between;padding:0 20px;color:var(--gold);z-index:800;background:var(--bg)}
+.logo{font-size:20px;display:flex;align-items:center;gap:8px;letter-spacing:.017em}
+.dot{width:16px;height:16px;border-radius:8px;background:var(--gold)}
+.nav{display:flex;gap:2px}
+.nv{background:none;border:0;color:var(--gold);font-size:15px;min-height:44px;padding:0 8px}.nv.off{opacity:.6}
+#main{position:absolute;top:calc(92px + env(safe-area-inset-top));bottom:0;left:0;right:0;padding:12px 20px 0;display:flex;flex-direction:column;gap:14px}
+#mapwrap{flex:0 0 46%;position:relative;border-radius:25px;overflow:hidden;isolation:isolate}
+#map{position:absolute;inset:0;background:#1a1208}
+.leaflet-tile-pane{filter:invert(1) grayscale(.5) sepia(.7) brightness(.8) contrast(.9)}
+.leaflet-container{font-family:"Work Sans",sans-serif}
+#flt{position:absolute;top:9px;left:17px;right:17px;z-index:1000;display:flex;justify-content:space-between;align-items:flex-start}
+#flt .ghost{background:var(--bg);min-height:40px;padding:0 12px}
+#count{position:absolute;left:12px;bottom:10px;z-index:1000;background:#090604dd;padding:3px 12px;border-radius:50px;color:var(--text)}
+#sheet{flex:1;overflow:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.pin{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font:300 22px var(--disp);background:#000;border:4px solid var(--c,#ffc61a);color:var(--c,#ffc61a);box-shadow:0 2px 10px #000a}
+.pin.fr{border-style:dashed}
+.pin.me{box-shadow:0 0 0 5px #ffffff30,0 2px 10px #000a}
+.pin.hi{box-shadow:0 0 14px 3px var(--c),0 2px 10px #000a}
+.pin.me.hi{box-shadow:0 0 0 5px #ffffff30,0 0 14px 3px var(--c)}
+.pin.cl{--c:#6b6254!important;color:#a39884;box-shadow:0 2px 10px #000a}
+.page{position:absolute;top:calc(92px + env(safe-area-inset-top));left:0;right:0;bottom:0;z-index:700;background:var(--bg);overflow:auto;padding:12px 20px calc(36px + env(safe-area-inset-bottom));display:none}
+.page label{display:block;margin:14px 0 6px;color:var(--muted);font-size:15px}
+.page label.row{display:flex;margin:14px 0 6px}
+.res{padding:12px 0;border-bottom:1px solid var(--line);min-height:48px;cursor:pointer}
+.sel{background:var(--panel);border-radius:25px;padding:14px 20px;margin-top:8px}
+/* consistent vertical rhythm: 16px between elements, 28px between sections */
+:root{--gap:16px}
+.page>*,#sheet>*,#auth>*{margin:0 0 var(--gap)!important}
+.page>label,#auth>.lab2{margin-bottom:6px!important}
+.page>label.row{margin-bottom:var(--gap)!important}
+.page>.lab:not(:first-child){margin-top:28px!important}
+.page>*:last-child,#sheet>*:last-child,#auth>*:last-child{margin-bottom:0!important}
+.page>div:empty,#auth>div:empty{display:none}
+.fill{background:var(--gold)!important;color:var(--dark)!important}
+.dots{flex:1;border-bottom:1px dotted rgba(255,198,26,.45);min-width:12px;position:relative;top:-5px}
+.sc{font:300 28px var(--disp);color:var(--gold)}
+#main.fs{padding:0;gap:0}#main.fs #mapwrap{flex:1 1 auto;border-radius:0}#main.fs #sheet{display:none}
+#auth>svg.harp{position:absolute;right:-70px;top:150px;z-index:-1;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="auth">
+<svg class="harp" aria-hidden="true" width="330" height="450" viewBox="0 0 220 300" style="opacity:.09" fill="#fff0cf" stroke="#fff0cf" stroke-linejoin="round"><path d="M40 50C80 10 170 10 205 55L192 72C160 42 100 42 62 70Z" stroke="none"/><path d="M205 55C210 130 190 210 170 270L152 266C172 205 190 130 192 72Z" stroke="none"/><path d="M40 50L62 70C75 150 100 230 150 268L132 284C70 235 38 140 40 50Z" stroke="none"/><line x1="80.0" y1="59.5" x2="70.0" y2="88.0" stroke-width="1.6"/><line x1="91.0" y1="53.9" x2="78.0" y2="106.0" stroke-width="1.6"/><line x1="102.0" y1="49.4" x2="86.0" y2="124.0" stroke-width="1.6"/><line x1="113.0" y1="46.4" x2="94.0" y2="142.0" stroke-width="1.6"/><line x1="124.0" y1="45.1" x2="102.0" y2="160.0" stroke-width="1.6"/><line x1="135.0" y1="45.5" x2="110.0" y2="178.0" stroke-width="1.6"/><line x1="146.0" y1="47.6" x2="118.0" y2="196.0" stroke-width="1.6"/><line x1="157.0" y1="51.3" x2="126.0" y2="214.0" stroke-width="1.6"/><line x1="168.0" y1="56.3" x2="134.0" y2="232.0" stroke-width="1.6"/><line x1="179.0" y1="62.3" x2="142.0" y2="250.0" stroke-width="1.6"/></svg>
+<div style="font:700 36px/1 Cinzel,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)">Settle</div>
+<div style="font-size:20px;line-height:1.3;max-width:320px;margin-bottom:14px">Rate every pint of Guinness. Compare with your friends.</div>
+<div class="tabs"><button id="tl" class="on">Log in</button><button id="ts">Sign up</button></div>
+<div id="nm" style="display:none"><div class="lab2">Your name</div><input id="aname" placeholder="Your name" autocomplete="name"></div>
+<div class="lab2">Nickname</div><input id="anick" placeholder="Nickname" autocapitalize="none" autocorrect="off" autocomplete="username">
+<div class="lab2">Password</div><input id="apass" type="password" placeholder="6+ characters" autocomplete="current-password">
+<div class="err" id="aerr"></div>
+<button class="btn fill" id="abtn">Log in →</button>
+</div>
+<div id="app" style="display:none">
+<div class="ann">Rate every pint · Compare with friends</div>
+<div class="hd"><div class="logo"><span class="dot"></span>SETTLE</div><div class="nav"><button class="nv" id="n_map">Map</button><button class="nv off" id="n_add">Add</button><button class="nv off" id="n_sc">Scores</button><button class="nv off" id="n_pf">Profile</button></div></div>
+<div id="main"><div id="mapwrap"><div id="map"></div><div id="count" class="mono"></div><div id="flt"><button class="ghost" id="ffull" aria-label="Fullscreen" style="width:44px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/></svg></button><div style="display:flex;gap:6px"><button class="ghost" id="ffilt">Filters</button><button class="ghost fill" id="fnear">Near me</button></div></div></div><div id="sheet"></div></div>
+<div class="page" id="padd">
+<div class="lab"><span>Add a pint</span><span class="cx" onclick="pick=null;show('map')">Close ✕</span></div><div class="disp h" style="margin-bottom:6px">Rate a pour</div>
+<label>Pub name or town</label>
+<input id="q" placeholder="e.g. The Brazen Head, Dublin">
+<button class="ghost fill" id="qb" style="margin-top:10px;width:100%">Search</button>
+<div id="res"></div>
+<label>Or paste a Google Maps link</label>
+<input id="gl" placeholder="https://www.google.com/maps/place/..." autocapitalize="none" autocorrect="off">
+<button class="ghost" id="glb" style="margin-top:10px;width:100%">Use this link</button>
+<div class="err" id="glerr"></div>
+<div id="chosen" class="sel" style="display:none"></div>
+<label class="row" style="color:var(--text);font-size:17px;margin-top:18px"><span>This pub is permanently closed</span><input type="checkbox" id="closed" style="width:28px;min-height:28px"></label>
+<label>Score: drag the glass, then fine-tune with − and +</label>
+<div style="display:flex;align-items:center;justify-content:center;gap:28px;margin:6px 0 4px">
+<div id="glass" role="slider" aria-label="Score" aria-valuemin="1" aria-valuemax="10" aria-valuenow="7" tabindex="0" style="width:150px;height:250px;touch-action:none;cursor:ns-resize">
+<svg viewBox="0 0 120 200" width="150" height="250" aria-hidden="true">
+<defs><clipPath id="gc"><path d="M10 10L110 10L95 190Q94 196 88 196L32 196Q26 196 25 190Z"/></clipPath>
+<linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#2a1508"/><stop offset=".5" stop-color="#5a3115"/><stop offset="1" stop-color="#2a1508"/></linearGradient></defs>
+<path d="M10 10L110 10L95 190Q94 196 88 196L32 196Q26 196 25 190Z" fill="#ffffff10"/>
+<g clip-path="url(#gc)"><rect id="gliq" x="0" y="100" width="120" height="100" fill="url(#gb)"/><rect id="gh" x="0" y="100" width="120" height="22" fill="#f3e6c8"/></g>
+<path d="M10 10L110 10L95 190Q94 196 88 196L32 196Q26 196 25 190Z" fill="none" stroke="#f3e6c8" stroke-opacity=".7" stroke-width="3" stroke-linejoin="round"/><g stroke="#fff0cf" stroke-opacity=".6" stroke-width="1.5"><line x1="113" y1="159" x2="119" y2="159"/><line x1="113" y1="122" x2="119" y2="122"/><line x1="113" y1="84" x2="119" y2="84"/><line x1="113" y1="47" x2="119" y2="47"/><line x1="113" y1="10" x2="119" y2="10"/></g></svg></div>
+<div style="text-align:center"><div class="disp" id="sv" style="font-size:84px;line-height:1;color:var(--gold)">7</div><div class="muted">out of 10</div><div style="display:flex;gap:10px;justify-content:center;margin-top:12px"><button class="ghost" id="sm" aria-label="Lower by 0.1" style="width:56px;padding:0;font-size:24px">−</button><button class="ghost" id="sp" aria-label="Raise by 0.1" style="width:56px;padding:0;font-size:24px">+</button></div></div>
+</div>
+<input type="hidden" id="score" value="7">
+<label>Notes (optional)</label>
+<textarea id="notes" placeholder="Creamy head, perfect temperature..."></textarea>
+<div class="err" id="perr"></div>
+<button class="btn fill" id="save">Save pint</button>
+</div>
+<div class="page" id="pprof">
+<div class="lab"><span>Your profile</span><span class="cx" onclick="pick=null;show('map')">Close ✕</span></div><div class="disp h" id="pnick" style="margin-bottom:12px"></div>
+<label>Forename</label><input id="pf">
+<label>Surname</label><input id="ps">
+<label class="row" style="color:var(--text);font-size:17px"><span>Show my ratings to everyone</span><input type="checkbox" id="ppub" style="width:28px;min-height:28px"></label>
+<button class="btn" id="psave" style="margin-top:14px">Save profile</button>
+<div class="lab" style="margin-top:26px"><span>Friends</span></div>
+<div style="display:flex;gap:8px"><input id="fn" placeholder="Friend's nickname" autocapitalize="none"><button class="ghost" id="fadd">Add</button></div>
+<div class="err" id="ferr"></div>
+<div id="flist"></div>
+<div class="lab" style="margin-top:26px"><span>Import from Notes</span></div>
+<div class="muted" style="font-size:15px;margin-bottom:8px">In Notes, open your note, tap and hold, Select All, Copy. Paste it here. Location headings on their own line, then "Pub name - 8" underneath.</div>
+<textarea id="inote" style="min-height:160px" placeholder="Dublin&#10;The Brazen Head - 9&#10;Mulligans - 8&#10;Belfast&#10;The Crown - 8"></textarea>
+<button class="btn fill" id="imp" style="margin-top:10px">Import pints</button>
+<div id="iout" class="muted" style="margin-top:10px;font-size:15px"></div>
+<div class="lab" style="margin-top:26px"><span>My pints</span></div>
+<div id="mine"></div>
+<button class="ghost" id="reset" style="margin-top:30px;width:100%;color:#e58a6a">Reset: delete all my pints</button>
+<button class="ghost fill" id="out" style="margin-top:30px;width:100%">Log out</button>
+</div>
+<div class="page" id="pscore">
+<div class="lab"><span>Scoreboard</span><span class="cx" onclick="pick=null;show('map')">Close ✕</span></div>
+<div class="disp h" id="sctitle" style="margin-bottom:14px">My pints</div>
+<div style="display:flex;gap:8px;margin-bottom:12px"><button class="ghost on" id="sc1">My pints</button><button class="ghost" id="sc2">Everyone</button></div>
+<div id="slist"></div>
+</div>
+<div id="dlg" style="display:none;position:fixed;inset:0;z-index:900;background:#000b;align-items:center;justify-content:center;padding:24px"><div style="background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:22px;width:100%;max-width:420px"><div class="disp" style="font-size:24px">Couldn't find this pub</div><div class="muted" id="dtried" style="margin:6px 0 12px;font-size:15px"></div><div class="muted" style="font-size:15px;margin-bottom:6px">Pub name</div><input id="dpubin" placeholder="Pub name" autocapitalize="words"><div class="muted" style="font-size:15px;margin:12px 0 6px">Town, city or country</div><input id="dloc" placeholder="Town, city or country"><div class="muted" style="font-size:15px;margin:12px 0 6px">Or a Google Maps link</div><input id="dgl" placeholder="https://www.google.com/maps/place/..." autocapitalize="none" autocorrect="off"><label class="row" style="margin-top:10px;font-size:16px"><span>Permanently closed</span><input type="checkbox" id="dclosed" style="width:28px;min-height:28px"></label><div class="err" id="dgerr"></div><button class="btn fill" id="dgo" style="margin-top:12px">Search again</button><button class="ghost" id="dskip" style="width:100%;margin-top:8px">Skip this pub</button></div></div>
+<div id="dedit" style="display:none;position:fixed;inset:0;z-index:900;background:#000b;align-items:center;justify-content:center;padding:24px"><div style="background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:22px;width:100%;max-width:420px"><div class="disp" style="font-size:24px">Edit location</div><div class="muted" id="epub" style="margin:4px 0 12px;font-size:15px"></div><div class="muted" style="font-size:15px;margin-bottom:6px">Paste a Google Maps link to the correct spot</div><input id="egl" placeholder="https://www.google.com/maps/place/..." autocapitalize="none" autocorrect="off"><input type="hidden" id="eid"><div class="err" id="eerr"></div><button class="btn fill" id="esave" style="margin-top:6px">Save location</button><button class="ghost" id="ecancel" style="width:100%;margin-top:8px">Cancel</button></div></div>
+<div id="dfilt" style="display:none;position:fixed;inset:0;z-index:900;background:#000b;align-items:center;justify-content:center;padding:24px"><div style="background:var(--panel);border:1px solid var(--line);border-radius:25px;padding:20px;width:100%;max-width:420px"><div class="lab"><span>Filters</span><span class="cx" id="fclose">Close ✕</span></div>
+<div class="mono m" style="margin-bottom:8px">Whose pubs</div><div style="display:flex;gap:8px;margin-bottom:16px"><button class="ghost on" id="wAll" style="flex:1">All pubs</button><button class="ghost" id="wMine" style="flex:1">My pubs</button></div>
+<div class="mono m" style="margin-bottom:8px">Rated</div><div style="display:flex;gap:8px;margin-bottom:16px"><button class="ghost on" id="r0" style="flex:1;padding:0 4px">Any</button><button class="ghost" id="r6" style="flex:1;padding:0 4px;font-size:14px">6 and above</button><button class="ghost" id="r8" style="flex:1;padding:0 4px;font-size:14px">8 and above</button></div>
+<label class="row" style="margin-bottom:16px"><span>Hide closed pubs</span><input type="checkbox" id="hc" style="width:28px;min-height:28px"></label>
+<button class="btn fill" id="fshow">Show pubs</button><button class="ghost" id="freset" style="width:100%;margin-top:8px">Reset filters</button></div></div>
+<div id="dgeo" style="display:none;position:fixed;inset:0;z-index:900;background:#000b;align-items:center;justify-content:center;padding:24px"><div style="background:var(--panel);border:1px solid var(--line);border-radius:25px;padding:20px;width:100%;max-width:420px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:12px"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><div class="disp" style="font-size:24px;margin-bottom:12px">Find pubs near you</div><div class="m" style="margin-bottom:16px">Share your location and Settle will centre the map on you and suggest pubs within 2 km. Your location stays on your phone.</div><button class="btn fill" id="gshare" style="margin-bottom:12px">Share my location</button><button class="btn" id="gnot" style="margin-bottom:12px">Not now</button><div class="mono m">Safari will ask you to confirm</div></div></div>
+<div id="dnear" style="display:none;position:fixed;inset:0;z-index:900;background:#000b;align-items:center;justify-content:center;padding:24px"><div style="background:var(--panel);border:1px solid var(--line);border-radius:25px;padding:20px;width:100%;max-width:420px;max-height:80%;overflow:auto"><div class="lab"><span>Near you</span><span class="cx" id="nclose">Close ✕</span></div><div id="nbody"></div></div></div>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!window.SETTLE_URL||/PASTE/.test(window.SETTLE_URL)||!window.SETTLE_KEY||/PASTE/.test(window.SETTLE_KEY)){
+  $('aerr').textContent='Setup needed: add your Supabase URL and key to config.js.';
+}
+const sb=window.supabase&&window.SETTLE_URL?window.supabase.createClient(window.SETTLE_URL,window.SETTLE_KEY):null;
+const email=n=>n.toLowerCase()+'@settle-pints.com';
+const BANDS=[[9,'#ffd21f','#090604'],[7,'#fff0cf','#090604'],[5,'#ff8a1f','#090604'],[1,'#ff4d3a','#090604']];
+const band=s=>BANDS.find(b=>s>=b[0]);
+const fmt=v=>String(Math.round(+v*10)/10);
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+let me=null,mode='in',map,layer,pubs=[],ratings=[],hist=[],profs={},friends=[],pick=null,onlyMine=false,hideClosed=false;
+
+// ---- auth ----
+function setMode(m){mode=m;$('tl').className=m=='in'?'on':'';$('ts').className=m=='up'?'on':'';$('nm').style.display=m=='up'?'block':'none';$('abtn').textContent=m=='in'?'Log in':'Create account';$('aerr').textContent='';}
+$('tl').onclick=()=>setMode('in');$('ts').onclick=()=>setMode('up');
+$('abtn').onclick=async()=>{
+  if(!sb)return;
+  const nick=$('anick').value.trim().toLowerCase(),pw=$('apass').value,err=$('aerr');err.textContent='';
+  if(!/^[a-z0-9_]{2,20}$/.test(nick)){err.textContent='Nickname: 2-20 letters, numbers or _';return}
+  if(pw.length<6){err.textContent='Password needs 6+ characters';return}
+  $('abtn').disabled=true;
+  try{
+    if(mode=='up'){
+      const {data,error}=await sb.auth.signUp({email:email(nick),password:pw});
+      if(error)throw error;
+      if(!data.session)throw new Error('Turn off "Confirm email" in Supabase (Authentication > Sign In / Providers > Email).');
+      const parts=$('aname').value.trim().split(/\s+/);
+      const {error:e2}=await sb.from('settle_profiles').insert({id:data.user.id,nickname:nick,forename:parts[0]||'',surname:parts.slice(1).join(' ')});
+      if(e2){await sb.auth.signOut();throw new Error(/duplicate|unique/i.test(e2.message)?'That nickname is taken.':e2.message)}
+    }else{
+      const {error}=await sb.auth.signInWithPassword({email:email(nick),password:pw});
+      if(error)throw new Error('Wrong nickname or password.');
+    }
+    await boot();
+  }catch(e){err.textContent=/already registered/i.test(e.message)?'That nickname is taken.':e.message}
+  $('abtn').disabled=false;
+};
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$('auth').style.display='flex';$('app').style.display='none';return}
+  const {data:p}=await sb.from('settle_profiles').select('*').eq('id',session.user.id).maybeSingle();
+  if(!p){await sb.auth.signOut();$('aerr').textContent='No profile for this login. Please sign up again.';return}
+  me=p;$('auth').style.display='none';$('app').style.display='block';
+  if(!map)initMap();
+  await load();resetSheet();show('map');askGeo();
+}
+if(sb)sb.auth.getSession().then(({data})=>{if(data.session)boot()});
+
+// ---- map ----
+function initMap(){
+  map=L.map('map',{zoomControl:false,worldCopyJump:true}).setView([30,-20],2);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  layer=L.layerGroup().addTo(map);
+  map.on('click',()=>{resetSheet()});
+}
+async function load(){
+  const [a,b,c,d,e]=await Promise.all([sb.from('settle_pubs').select('*'),sb.from('settle_ratings').select('*'),sb.from('settle_profiles').select('id,nickname'),sb.from('settle_friends').select('*'),sb.from('settle_rating_history').select('*').order('rated_at',{ascending:false})]);
+  pubs=a.data||[];ratings=b.data||[];friends=d.data||[];hist=e.data||[];profs={};(c.data||[]).forEach(p=>profs[p.id]=p.nickname);
+  draw();
+}
+function draw(){
+  layer.clearLayers();let n=0,pts=[];
+  pubs.forEach(p=>{
+    const rs=ratings.filter(r=>r.pub_id==p.id);if(!rs.length)return;
+    const mine=rs.find(r=>r.user_id==me.id);
+    if(onlyMine&&!mine)return;
+    if(hideClosed&&p.closed)return;
+    const val=mine?+mine.score:Math.round(rs.reduce((s,r)=>s+ +r.score,0)/rs.length*10)/10;
+    if(val<minScore)return;const bd=band(val);n++;pts.push([p.lat,p.lng]);
+    const html=`<div class="pin ${mine?'me':'fr'}${p.closed?' cl':val>=9?' hi':''}" style="--c:${bd[1]}">${fmt(val)}</div>`;
+    L.marker([p.lat,p.lng],{icon:L.divIcon({html,className:'',iconSize:[44,44],iconAnchor:[22,22]})}).on('click',e=>{L.DomEvent.stopPropagation(e);if(fs)toggleFs();openSheet(p.id)}).addTo(layer);
+  });
+  window.shownN=n;$('count').textContent=n+(n==1?' pub':' pubs')+' on the map';
+  if(pts.length&&!draw.done){draw.done=1;map.fitBounds(pts,{padding:[60,60],maxZoom:12})}
+}
+const hl=r=>{if(r.user_id!=me.id)return'';const hs=hist.filter(h=>h.pub_id==r.pub_id);return hs.length?`<div class="m mono" style="margin:0 0 4px">Previous: ${hs.map(h=>fmt(h.score)+' ('+new Date(h.rated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'2-digit'})+')').join(', ')}</div>`:''};
+async function saveRating(pubId,score,notes){
+  const old=ratings.find(r=>r.pub_id==pubId&&r.user_id==me.id);
+  if(old&&+old.score!==+score)await sb.from('settle_rating_history').insert({user_id:me.id,pub_id:pubId,score:old.score,rated_at:old.created_at});
+  return sb.from('settle_ratings').upsert({user_id:me.id,pub_id:pubId,score,notes:notes!==undefined?notes:(old?old.notes:''),created_at:new Date().toISOString()})}
+async function delPint(id){await sb.from('settle_rating_history').delete().eq('user_id',me.id).eq('pub_id',id);return sb.from('settle_ratings').delete().eq('user_id',me.id).eq('pub_id',id)}
+async function sheetDelete(id){const p=pubs.find(x=>x.id==id);if(!confirm(`Delete your pint at ${p.name.split(',')[0]}, including your previous scores? This can't be undone.`))return;await delPint(id);resetSheet();await load()}
+function editLoc(id){const p=pubs.find(x=>x.id==id);$('eid').value=id;$('egl').value='';$('eerr').textContent='';$('epub').textContent=p.name.split(',')[0];$('dedit').style.display='flex'}
+function resetSheet(){$('sheet').innerHTML='<div class="lab"><span>Pub detail</span><span>Tap a pin</span></div><div class="disp h">Your map</div><div class="m" style="margin-top:8px;font-size:20px;line-height:1.3">Tap a pin to see everyone\'s scores. Dashed pins are pubs only your friends have rated.</div>'}
+function openSheet(id){
+  const p=pubs.find(x=>x.id==id),rs=ratings.filter(r=>r.pub_id==id).sort((a,b)=>b.score-a.score);
+  const mine=rs.find(r=>r.user_id==me.id),avg=Math.round(rs.reduce((s,r)=>s+ +r.score,0)/rs.length*10)/10,bd=band(avg);
+  let h=`<div class="lab"><span>Pub detail</span><span>${mine?'Your pint':'Not rated by you'}</span></div><div class="row" style="align-items:flex-start"><div><div class="disp h" style="max-width:230px">${esc(p.name.split(',')[0])}</div><div class="m" style="margin-top:6px">${esc(p.name.split(',').slice(1,3).join(',').trim())}${p.closed?' · Permanently closed':''}</div></div><div class="disp num" style="color:${bd[1]}">${fmt(avg)}</div></div><div class="card" style="margin-top:10px">`;
+  rs.forEach(r=>{
+    const who=r.user_id==me.id?'You':esc(profs[r.user_id]||'Friend');
+    let cmp='';if(mine&&r.user_id!=me.id){const d=Math.round((r.score-mine.score)*10)/10;cmp=d==0?' · same as you':` · ${d>0?'+':'−'}${Math.abs(d)} vs you`}
+    h+=`<div style="padding:4px 0"><div class="row" style="min-height:36px"><span>${who}</span><span><b style="font-weight:400;color:${band(+r.score)[1]}">${fmt(r.score)}</b><span class="m">${cmp}</span></span></div>${hl(r)}${r.notes?`<div class="m" style="font-size:15px">${esc(r.notes)}</div>`:''}</div>`;
+  });
+  h+='</div>';
+  h+=mine?`<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="ghost" onclick="rateExisting('${id}')">Update score</button><button class="ghost" onclick="editLoc('${id}')">Edit location</button><button class="ghost" style="color:var(--danger);border-color:var(--danger)" onclick="sheetDelete('${id}')">Delete</button></div>`:`<div style="margin-top:14px"><button class="ghost fill" onclick="rateExisting('${id}')">You haven't been. Rate it →</button></div>`;
+  $('sheet').innerHTML=h;$('sheet').scrollTop=0;
+}
+function rateExisting(id){const p=pubs.find(x=>x.id==id);pick={existing:p};show('add');$('chosen').style.display='block';$('chosen').textContent=p.name;$('closed').checked=!!p.closed;
+  const m=ratings.find(r=>r.pub_id==id&&r.user_id==me.id);if(m){setScore(m.score);$('notes').value=m.notes||''}}
+
+// ---- navigation ----
+function show(v){
+  ['padd','pprof','pscore'].forEach(x=>$(x).style.display='none');
+  [['n_map','map'],['n_add','add'],['n_sc','score'],['n_pf','prof']].forEach(([i,k])=>$(i).className='nv'+(v==k?'':' off'));
+  if(v=='add'){$('padd').style.display='block';if(!pick){$('chosen').style.display='none';$('res').innerHTML='';$('q').value='';$('notes').value='';$('gl').value='';$('glerr').textContent='';$('closed').checked=false;setScore(7)}}
+  if(v=='prof'){renderProfile();$('pprof').style.display='block'}
+  if(v=='score'){renderScores();$('pscore').style.display='block'}
+  if(v=='map'&&map)setTimeout(()=>map.invalidateSize(),50);
+}
+$('n_map').onclick=()=>{pick=null;show('map')};
+$('n_add').onclick=()=>{pick=null;show('add')};
+$('n_sc').onclick=()=>show('score');
+$('n_pf').onclick=()=>show('prof');
+// ---- filters + fullscreen ----
+let minScore=0,fs=false;
+const ICO_E='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/></svg>',ICO_C='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffc61a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4 M15 4v5h5 M20 15h-5v5 M4 15h5v5"/></svg>';
+function toggleFs(){fs=!fs;$('main').classList.toggle('fs',fs);$('ffull').innerHTML=fs?ICO_C:ICO_E;setTimeout(()=>map.invalidateSize(),60)}
+$('ffull').onclick=toggleFs;
+function syncFilt(){
+  $('wAll').className='ghost'+(!onlyMine?' on':'');$('wMine').className='ghost'+(onlyMine?' on':'');
+  [0,6,8].forEach(v=>{$('r'+v).className='ghost'+(minScore==v?' on':'')});
+  $('hc').checked=hideClosed;$('ffilt').textContent=(onlyMine||hideClosed||minScore>0)?'Filters •':'Filters';
+  $('fshow').textContent='Show '+(window.shownN||0)+(window.shownN==1?' pub':' pubs');
+}
+const setF=()=>{draw();syncFilt()};
+$('ffilt').onclick=()=>{syncFilt();$('dfilt').style.display='flex'};
+$('fclose').onclick=$('fshow').onclick=()=>$('dfilt').style.display='none';
+$('wAll').onclick=()=>{onlyMine=false;setF()};$('wMine').onclick=()=>{onlyMine=true;setF()};
+[0,6,8].forEach(v=>$('r'+v).onclick=()=>{minScore=v;setF()});
+$('hc').onchange=e=>{hideClosed=e.target.checked;setF()};
+$('freset').onclick=()=>{onlyMine=false;hideClosed=false;minScore=0;setF()};
+// ---- near me ----
+const meters=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,q=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742000*Math.asin(Math.sqrt(q))};
+const dist=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(1)+' km';
+let hereM=null;
+const nearShow=h=>{$('nbody').innerHTML=h;$('dnear').style.display='flex'};
+function locHere(){return new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(p=>res([p.coords.latitude,p.coords.longitude]),rej,{enableHighAccuracy:true,timeout:12000,maximumAge:60000}))}
+function setHere(h){if(hereM)map.removeLayer(hereM);hereM=L.circleMarker(h,{radius:9,color:'#fff0cf',weight:3,fillColor:'#ffc61a',fillOpacity:1}).addTo(map);map.flyTo(h,14)}
+let geoDone=false;
+async function askGeo(){
+  if(geoDone||!navigator.geolocation)return;geoDone=true;
+  let st='prompt';try{st=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){}
+  if(st=='granted'){try{setHere(await locHere())}catch(e){}}
+  else if(st=='prompt')$('dgeo').style.display='flex';
+}
+$('gnot').onclick=()=>$('dgeo').style.display='none';
+$('gshare').onclick=async()=>{$('dgeo').style.display='none';try{setHere(await locHere())}catch(e){}};
+$('nclose').onclick=()=>$('dnear').style.display='none';
+$('fnear').onclick=()=>{
+  if(!navigator.geolocation){nearShow('<div class="m">This browser can\'t share your location.</div>');return}
+  const b=$('fnear');b.textContent='Locating...';b.disabled=true;
+  navigator.geolocation.getCurrentPosition(pos=>{
+    b.textContent='Near me';b.disabled=false;
+    const here=[pos.coords.latitude,pos.coords.longitude];
+    setHere(here);
+    const tried=id=>ratings.some(r=>r.pub_id==id&&r.user_id==me.id);
+    const c=pubs.filter(p=>!p.closed&&ratings.some(r=>r.pub_id==p.id)).map(p=>({p,d:meters(here[0],here[1],p.lat,p.lng)})).filter(x=>x.d<=2000).sort((a,b)=>a.d-b.d);
+    const rated=c.slice(0,2),fresh=c.find(x=>!tried(x.p.id)&&!rated.includes(x));
+    const row=(x,tag)=>{const rs=ratings.filter(r=>r.pub_id==x.p.id),v=Math.round(rs.reduce((s,r)=>s+ +r.score,0)/rs.length*10)/10;
+      return `<div class="row ln nr" data-id="${x.p.id}" style="min-height:64px;cursor:pointer"><span><div style="font-size:18px;line-height:1.2">${esc(x.p.name.split(',')[0])}</div><div class="mono m">${dist(x.d)} · ${rs.length} ${rs.length==1?'rating':'ratings'}${tag?' · <span style="color:var(--gold)">'+tag+'</span>':''}</div></span><span class="pl" style="--c:${band(v)[1]}">${fmt(v)}</span></div>`};
+    let h;
+    if(!c.length)h='<div class="m">No rated pubs within 2 km of you yet. Add one with Add in the menu.</div>';
+    else{
+      h='<div class="mono m" style="margin-bottom:6px">Rated nearby</div>'+rated.map(x=>row(x,tried(x.p.id)?'':'try me')).join('');
+      h+='<div class="mono m" style="margin:20px 0 6px">Yet to try</div>'+(fresh?row(fresh,''):'<div class="m">No other pubs within 2 km that you haven\'t tried.</div>');
+    }
+    h+='<div class="mono m" style="margin-top:16px">Within 2 km · your location stays on your phone</div>';
+    nearShow(h);
+    $('nbody').querySelectorAll('.nr').forEach(el=>el.onclick=()=>{$('dnear').style.display='none';const p=pubs.find(x=>x.id==el.dataset.id);map.flyTo([p.lat,p.lng],16);openSheet(p.id)});
+  },err=>{
+    b.textContent='Near me';b.disabled=false;
+    nearShow(err.code==1?'<div class="m">Location is switched off for this page. In Safari, tap the aA icon, then Website Settings, then Location, and choose Allow. Then try again.</div>':'<div class="m">Couldn\'t get your location. Check that Location Services is on, then try again.</div>');
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+};
+function setScore(v){
+  v=Math.max(1,Math.min(10,Math.round(v*10)/10));$('score').value=v;$('sv').textContent=fmt(v);$('glass').setAttribute('aria-valuenow',v);
+  const h=v/10*186,y=196-h;$('gliq').setAttribute('y',y);$('gliq').setAttribute('height',h+4);$('gh').setAttribute('y',y);$('gh').setAttribute('height',Math.round(h*14)/100);
+}
+(()=>{const g=$('glass');let d=false;
+  const f=e=>{const r=g.getBoundingClientRect();setScore(Math.round((1-(e.clientY-r.top-r.height*.05)/(r.height*.9))*10))};
+  g.addEventListener('pointerdown',e=>{d=true;g.setPointerCapture(e.pointerId);f(e)});
+  g.addEventListener('pointermove',e=>{if(d)f(e)});
+  g.addEventListener('pointerup',()=>d=false);g.addEventListener('pointercancel',()=>d=false);
+  g.addEventListener('keydown',e=>{if(e.key=='ArrowUp'||e.key=='ArrowRight')setScore(+$('score').value+1);if(e.key=='ArrowDown'||e.key=='ArrowLeft')setScore(+$('score').value-1)});
+  setScore(7)})();
+$('sm').onclick=()=>setScore(+$('score').value-.1);$('sp').onclick=()=>setScore(+$('score').value+.1);
+
+// ---- add a pint ----
+$('qb').onclick=async()=>{
+  const q=$('q').value.trim();if(!q)return;$('res').innerHTML='<div class="muted" style="padding:12px 0">Searching...</div>';
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q='+encodeURIComponent(q));
+    const j=await r.json();
+    $('res').innerHTML=j.length?j.map((x,i)=>`<div class="res" data-i="${i}">${esc(x.display_name)}</div>`).join(''):'<div class="muted" style="padding:12px 0">No matches. Try adding the town.</div>';
+    $('res').querySelectorAll('.res').forEach(el=>el.onclick=()=>{const x=j[el.dataset.i];pick={osm:x.osm_type+'/'+x.osm_id,name:x.display_name,lat:+x.lat,lng:+x.lon};$('res').innerHTML='';$('chosen').style.display='block';$('chosen').textContent=x.display_name});
+  }catch(e){$('res').innerHTML='<div class="err">Search failed. Check your connection.</div>'}
+};
+$('save').onclick=async()=>{
+  const err=$('perr');err.textContent='';if(!pick){err.textContent='Search for the pub and tap a result first.';return}
+  $('save').disabled=true;
+  try{
+    let pub=pick.existing;
+    if(!pub){
+      const {data:ex}=await sb.from('settle_pubs').select('*').eq('osm_id',pick.osm).maybeSingle();
+      if(ex)pub=ex;else{
+        const {data,error}=await sb.from('settle_pubs').insert({osm_id:pick.osm,name:pick.name,lat:pick.lat,lng:pick.lng,closed:$('closed').checked}).select().single();
+        if(error)throw error;pub=data}
+    }
+    if(!!pub.closed!==$('closed').checked){const {error:ue}=await sb.from('settle_pubs').update({closed:$('closed').checked}).eq('id',pub.id);if(ue)throw ue}
+    const {error}=await saveRating(pub.id,+$('score').value,$('notes').value.trim());
+    if(error)throw error;
+    pick=null;await load();show('map');map.flyTo([pub.lat,pub.lng],14);
+  }catch(e){err.textContent='Could not save: '+e.message}
+  $('save').disabled=false;
+};
+
+// ---- scoreboard ----
+let scMode='mine';
+function renderScores(){
+  $('sc1').className='ghost'+(scMode=='mine'?' on':'');$('sc2').className='ghost'+(scMode=='all'?' on':'');
+  $('sctitle').textContent=scMode=='mine'?'My pints':'Everyone';
+  const rows=[];
+  pubs.forEach(p=>{const rs=ratings.filter(r=>r.pub_id==p.id&&(scMode=='all'||r.user_id==me.id));if(!rs.length)return;rows.push({p,n:rs.length,v:Math.round(rs.reduce((s,r)=>s+ +r.score,0)/rs.length*10)/10})});
+  rows.sort((a,b)=>b.v-a.v);
+  $('slist').innerHTML=rows.length?rows.map((r,i)=>{const bd=band(r.v),loc=r.p.name.split(',').slice(1,3).join(',').trim();
+    return `<div class="ln sr" data-id="${r.p.id}" style="padding:10px 0;display:flex;gap:8px;cursor:pointer"><span class="rk">${i+1}</span><div style="flex:1;min-width:0"><div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:20px;line-height:1.2">${esc(r.p.name.split(',')[0])}</span><span class="dots"></span><span class="sc">${fmt(r.v)}</span></div><div class="mono m">${esc(loc)}${scMode=='all'?' · '+r.n+(r.n==1?' rating':' ratings'):''}${r.p.closed?' · closed':''}</div></div></div>`}).join(''):'<div class="m">Nothing here yet.</div>';
+  $('slist').querySelectorAll('.sr').forEach(el=>el.onclick=()=>{const p=pubs.find(x=>x.id==el.dataset.id);show('map');map.flyTo([p.lat,p.lng],14);openSheet(p.id)});
+}
+$('sc1').onclick=()=>{scMode='mine';renderScores()};$('sc2').onclick=()=>{scMode='all';renderScores()};
+
+// ---- profile ----
+function renderProfile(){
+  $('pnick').textContent=me.nickname;$('pf').value=me.forename||'';$('ps').value=me.surname||'';$('ppub').checked=!!me.is_public;
+  const fl=$('flist');fl.innerHTML='';
+  const fr=friends.map(f=>({f,o:f.requester==me.id?f.addressee:f.requester})).sort((a,b)=>(profs[a.o]||'').localeCompare(profs[b.o]||''));
+  fr.forEach(({f,o})=>{
+    let right;
+    if(f.status=='accepted')right=`<button class="ghost" data-rm="${o}" style="color:var(--danger);border-color:var(--danger)">Remove</button>`;
+    else if(f.requester==me.id)right=`<span class="m">Request sent</span><button class="ghost" data-rm="${o}">Cancel</button>`;
+    else right=`<span style="display:flex;gap:10px"><button class="ghost fill" data-a="${o}">Accept</button><button class="ghost" data-rm="${o}">Decline</button></span>`;
+    fl.insertAdjacentHTML('beforeend',`<div class="row ln" style="min-height:64px"><span>${esc(profs[o]||'?')}</span><span style="display:flex;gap:8px;align-items:center">${right}</span></div>`);
+  });
+  if(!fr.length)fl.innerHTML='<div class="m">No friends yet. Add someone by nickname.</div>';
+  fl.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{await sb.from('settle_friends').update({status:'accepted'}).eq('requester',b.dataset.a).eq('addressee',me.id);await load();renderProfile()});
+  fl.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{
+    const o=b.dataset.rm;if(b.textContent=='Remove'&&!confirm(`Remove ${profs[o]||'this friend'}? You will no longer see each other's ratings.`))return;
+    await sb.from('settle_friends').delete().eq('requester',me.id).eq('addressee',o);await sb.from('settle_friends').delete().eq('requester',o).eq('addressee',me.id);
+    await load();renderProfile()});
+  const ml=$('mine');ml.innerHTML='';
+  ratings.filter(r=>r.user_id==me.id).forEach(r=>{
+    const p=pubs.find(x=>x.id==r.pub_id);if(!p)return;const bd=band(r.score);
+    ml.insertAdjacentHTML('beforeend',`<div class="row ln" style="min-height:60px"><span style="flex:1">${esc(p.name.split(',').slice(0,2).join(','))}</span><span class="pin" style="width:38px;height:38px;--c:${bd[1]};font-size:16px">${fmt(r.score)}</span><button class="ghost" data-d="${p.id}" style="min-width:48px;padding:0" aria-label="Delete">✕</button></div>`);
+  });
+  ml.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this pint?'))return;await delPint(b.dataset.d);await load();renderProfile()});
+  if(!ml.children.length)ml.innerHTML='<div class="muted">No pints yet. Tap + to add one.</div>';
+}
+$('psave').onclick=async()=>{
+  const u={forename:$('pf').value.trim(),surname:$('ps').value.trim(),is_public:$('ppub').checked};
+  const {error}=await sb.from('settle_profiles').update(u).eq('id',me.id);
+  if(!error){Object.assign(me,u);await load()}
+  $('psave').textContent=error?'Could not save':'Saved';setTimeout(()=>$('psave').textContent='Save profile',1500);
+};
+$('fadd').onclick=async()=>{
+  const n=$('fn').value.trim().toLowerCase(),err=$('ferr');err.textContent='';if(!n)return;
+  const id=Object.keys(profs).find(k=>profs[k]==n);
+  if(!id){err.textContent='No one with that nickname.';return}
+  if(id==me.id){err.textContent="That's you.";return}
+  const {error}=await sb.from('settle_friends').insert({requester:me.id,addressee:id});
+  if(error){err.textContent=/duplicate/i.test(error.message)?'Already added.':error.message;return}
+  $('fn').value='';await load();renderProfile();
+};
+function parseGmaps(u){
+  u=(u||'').trim();if(!u)return null;
+  if(/goo\.gl|maps\.app/i.test(u))return {short:true};
+  const m=u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||u.match(/[?&](?:q|ll|query|destination|center)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
+  if(!m)return null;
+  const n=u.match(/\/place\/([^/@?]+)/);let name='';
+  try{name=n?decodeURIComponent(n[1].replace(/\+/g,' ')):''}catch(e){}
+  return {lat:+m[1],lng:+m[2],name}}
+const gmErr=g=>g&&g.short?"That's a short link, which can't be read here. Open it in Safari and copy the long address from the address bar.":"Couldn't find a location in that link. Open the pub in Google Maps in Safari and copy the address from the address bar.";
+$('glb').onclick=()=>{
+  const err=$('glerr');err.textContent='';const g=parseGmaps($('gl').value);
+  if(!g||g.short){err.textContent=gmErr(g);return}
+  const nm=$('q').value.trim()||g.name;if(!nm){err.textContent='Type the pub name in the box above first.';return}
+  pick={osm:'g/'+g.lat.toFixed(5)+','+g.lng.toFixed(5),name:nm,lat:g.lat,lng:g.lng};
+  $('res').innerHTML='';$('chosen').style.display='block';$('chosen').textContent=nm+' (from Google Maps link)'};
+async function findPub(pub,loc){
+  for(const q of [[pub,loc].filter(Boolean).join(', '),[pub,'pub',loc].filter(Boolean).join(' ')]){
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+    const j=await r.json();await sleep(1100);if(j.length)return j[0]}
+  return null}
+$('ecancel').onclick=()=>$('dedit').style.display='none';
+$('esave').onclick=async()=>{
+  const g=parseGmaps($('egl').value);if(!g||g.short){$('eerr').textContent=gmErr(g);return}
+  const id=$('eid').value,{error}=await sb.from('settle_pubs').update({lat:g.lat,lng:g.lng}).eq('id',id);
+  if(error){$('eerr').textContent=error.message;return}
+  $('dedit').style.display='none';await load();map.flyTo([g.lat,g.lng],15);openSheet(id)};
+function askLoc(pub,tried){return new Promise(res=>{
+  $('dtried').textContent=`I couldn't find "${pub}"${tried?' in "'+tried+'"':''}. Fix the pub name, the place, or both.`;
+  $('dpubin').value=pub;$('dloc').value=tried||'';$('dgl').value='';$('dclosed').checked=false;$('dgerr').textContent='';$('dlg').style.display='flex';
+  const done=v=>{$('dlg').style.display='none';res(v)};
+  $('dgo').onclick=()=>{const p=$('dpubin').value.trim();if(!p)return;
+    let gm=null;const lk=$('dgl').value.trim();
+    if(lk){gm=parseGmaps(lk);if(!gm||gm.short){$('dgerr').textContent=gmErr(gm);return}}
+    done({pub:p,loc:$('dloc').value.trim(),gm,closed:$('dclosed').checked})};$('dskip').onclick=()=>done(null)})}
+$('imp').onclick=async()=>{
+  const out=$('iout'),btn=$('imp'),items=[];let loc='';
+  $('inote').value.split(/\r?\n/).forEach(raw=>{
+    let l=raw.replace(/^\s*([•·*▪◦]|[-–—]\s|\d+[.)]\s)\s*/,'').trim();if(!l)return;
+    const m=l.match(/^(.+?)\s*[-–—:]\s*(\d+(?:\.\d+)?)(?:\s*\/\s*10)?\s*$/);
+    if(m){items.push({pub:m[1].trim(),loc,score:Math.round(+m[2]*10)/10})}else loc=l.replace(/[:\s]+$/,'');
+  });
+  if(!items.length){out.textContent='No lines like "Pub name - 8" found.';return}
+  btn.disabled=true;let ok=0,bad=[];const sleep=t=>new Promise(r=>setTimeout(r,t));
+  for(let i=0;i<items.length;i++){
+    const it=items[i];out.textContent=`Importing ${i+1} of ${items.length}...`;
+    if(it.score<1||it.score>10){bad.push(it.pub+' (score '+it.score+')');continue}
+    try{
+      let loc=it.loc,pn=it.pub,isClosed=false,x=await findPub(pn,loc);
+      while(!x){const nl=await askLoc(pn,loc);if(nl===null)break;pn=nl.pub;loc=nl.loc;isClosed=nl.closed;x=nl.gm?{osm_type:'g',osm_id:nl.gm.lat.toFixed(5)+','+nl.gm.lng.toFixed(5),lat:nl.gm.lat,lon:nl.gm.lng,display_name:pn}:await findPub(pn,loc)}
+      if(!x){bad.push(pn+(loc?', '+loc:''));continue}
+      const osm=x.osm_type+'/'+x.osm_id,sub=x.display_name.split(',').slice(1,3).join(',').trim();
+      let {data:pub}=await sb.from('settle_pubs').select('*').eq('osm_id',osm).maybeSingle();
+      if(!pub){const {data,error}=await sb.from('settle_pubs').insert({osm_id:osm,name:pn+(sub?', '+sub:''),lat:+x.lat,lng:+x.lon,closed:isClosed}).select().single();if(error)throw error;pub=data}
+      if(isClosed&&!pub.closed)await sb.from('settle_pubs').update({closed:true}).eq('id',pub.id);
+      const {error}=await saveRating(pub.id,it.score);
+      if(error)throw error;ok++;
+    }catch(e){bad.push(it.pub+' ('+e.message+')')}
+  }
+  await load();renderProfile();btn.disabled=false;
+  out.innerHTML=`Imported ${ok} of ${items.length}.`+(bad.length?`<br>Not found or skipped:<br>`+bad.map(esc).join('<br>'):'');
+  if(!bad.length)$('inote').value='';
+};
+$('reset').onclick=async()=>{
+  const n=ratings.filter(r=>r.user_id==me.id).length;
+  if(!n){$('iout').textContent='You have no pints to delete.';return}
+  if(!confirm(`Delete all ${n} of your pints? This can't be undone.`))return;
+  if(!confirm('Really delete them all? Your account stays.'))return;
+  await sb.from('settle_rating_history').delete().eq('user_id',me.id);
+  const {error}=await sb.from('settle_ratings').delete().eq('user_id',me.id);
+  $('iout').textContent=error?'Could not reset: '+error.message:'All your pints were deleted.';
+  await load();renderProfile()};
+$('out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+</script>
+</body>
+</html>
